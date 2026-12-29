@@ -71,7 +71,7 @@ def predict(release: Release):
         direction = "raises" if shap[top] > 0 else "lowers"
         value = getattr(service, top)
         display = f"{value:.1%}" if top in ("fail_rate", "cpu", "memory") else str(value)
-        reason = f"{LABELS[top]} ({display}) {direction} predicted risk relative to the model baseline."
+        reason = f"The value for {LABELS[top].lower()} ({display}) {direction} predicted risk relative to the model baseline."
         results.append(dict(name=service.name, risk=risk, confidence=max(risk, 1-risk),
                             action=action(risk), reason=reason, base=float(row[-1]), shap=shap))
     return {"results": sorted(results, key=lambda r: -r["risk"])}
