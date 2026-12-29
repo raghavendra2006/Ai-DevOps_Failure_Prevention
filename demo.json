@@ -1,6 +1,6 @@
 {"services":[
- {"name":"checkout","churn":560,"files":18,"experience":3,"fail_rate":0.65,"changes":11,"restarts":8,"cpu":0.92,"memory":0.88},
- {"name":"inventory","churn":115,"files":6,"experience":28,"fail_rate":0.2,"changes":3,"restarts":2,"cpu":0.72,"memory":0.64},
+ {"name":"checkout","churn":560,"files":18,"experience":3,"fail_rate":0.5,"changes":8,"restarts":6,"cpu":0.92,"memory":0.88},
+ {"name":"inventory","churn":115,"files":6,"experience":28,"fail_rate":0.2,"changes":2,"restarts":2,"cpu":0.72,"memory":0.64},
  {"name":"payments","churn":78,"files":4,"experience":45,"fail_rate":0.1,"changes":1,"restarts":0,"cpu":0.36,"memory":0.52},
  {"name":"catalog","churn":30,"files":2,"experience":84,"fail_rate":0,"changes":0,"restarts":0,"cpu":0.21,"memory":0.33}
 ]}
