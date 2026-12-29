@@ -12,6 +12,7 @@ COPY requirements.txt .
 RUN --mount=type=secret,id=ca if [ -f /run/secrets/ca ]; then export PIP_CERT=/run/secrets/ca; fi; pip install --no-cache-dir -r requirements.txt
 COPY app.py model.json metrics.json demo.json ./
 COPY --from=web /web/dist ./ui/dist
+RUN chmod -R a+rX /app
 USER 10001
 EXPOSE 8000
 CMD ["uvicorn","app:app","--host","0.0.0.0","--port","8000"]
