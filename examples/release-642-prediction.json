@@ -1,0 +1,74 @@
+{
+  "highest_risk_service": "catalog",
+  "results": [
+    {
+      "name": "catalog",
+      "risk": 0.8117443323135376,
+      "confidence": 0.8117443323135376,
+      "predicted_class": "Failure",
+      "action": "Rollback",
+      "guidance": "Hold the candidate. If already exposed and unhealthy, check migration compatibility, restore the last healthy version and verify readiness.",
+      "main_feature": "cpu",
+      "reason": "CPU utilization (87.1%) raises the estimate relative to the model baseline.",
+      "base": -0.6200271248817444,
+      "shap": {
+        "churn": -0.009811360388994217,
+        "files": 0.12201094627380371,
+        "experience": -0.1874677836894989,
+        "fail_rate": -0.2515667676925659,
+        "changes": 0.16105103492736816,
+        "restarts": 0.04055367037653923,
+        "cpu": 1.6786199808120728,
+        "memory": 0.03145013749599457,
+        "cpu_trend": 0.626010000705719,
+        "memory_trend": -0.12943823635578156
+      }
+    },
+    {
+      "name": "payments",
+      "risk": 0.35883212089538574,
+      "confidence": 0.6411678791046143,
+      "predicted_class": "Success",
+      "action": "Canary",
+      "guidance": "Start with 5% of traffic. Compare errors and latency with the stable version before expanding.",
+      "main_feature": "changes",
+      "reason": "Infrastructure change count (5) raises the estimate relative to the model baseline.",
+      "base": -0.6200271248817444,
+      "shap": {
+        "churn": -0.092806376516819,
+        "files": -0.06720470637083054,
+        "experience": 0.11967745423316956,
+        "fail_rate": -0.1314125806093216,
+        "changes": 0.7842828631401062,
+        "restarts": -0.2547602951526642,
+        "cpu": 0.03059682622551918,
+        "memory": -0.20209774374961853,
+        "cpu_trend": -0.10054202377796173,
+        "memory_trend": -0.04614247381687164
+      }
+    },
+    {
+      "name": "checkout",
+      "risk": 0.13975314795970917,
+      "confidence": 0.8602468520402908,
+      "predicted_class": "Success",
+      "action": "Proceed",
+      "guidance": "Proceed with readiness checks and retain the stable image.",
+      "main_feature": "changes",
+      "reason": "Infrastructure change count (0) lowers the estimate relative to the model baseline.",
+      "base": -0.6200271248817444,
+      "shap": {
+        "churn": -0.09336543828248978,
+        "files": 0.0706508457660675,
+        "experience": 0.08756015449762344,
+        "fail_rate": -0.37114569544792175,
+        "changes": -0.510286271572113,
+        "restarts": -0.07113077491521835,
+        "cpu": -0.13419656455516815,
+        "memory": -0.15330004692077637,
+        "cpu_trend": 0.053245909512043,
+        "memory_trend": -0.07534699887037277
+      }
+    }
+  ]
+}

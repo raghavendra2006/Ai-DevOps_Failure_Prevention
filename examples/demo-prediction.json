@@ -1,0 +1,97 @@
+{
+  "highest_risk_service": "checkout",
+  "results": [
+    {
+      "name": "checkout",
+      "risk": 0.9839631915092468,
+      "confidence": 0.9839631915092468,
+      "predicted_class": "Failure",
+      "action": "Rollback",
+      "guidance": "Hold the candidate. If already exposed and unhealthy, check migration compatibility, restore the last healthy version and verify readiness.",
+      "main_feature": "memory",
+      "reason": "Memory utilization (88.0%) raises the estimate relative to the model baseline.",
+      "base": -0.6200271248817444,
+      "shap": {
+        "churn": 0.20562252402305603,
+        "files": 0.25300145149230957,
+        "experience": 0.07762797921895981,
+        "fail_rate": 0.21244767308235168,
+        "changes": 0.480974018573761,
+        "restarts": 0.47983014583587646,
+        "cpu": 1.210904836654663,
+        "memory": 1.8508323431015015,
+        "cpu_trend": 0.1212284117937088,
+        "memory_trend": -0.15574036538600922
+      }
+    },
+    {
+      "name": "inventory",
+      "risk": 0.40623530745506287,
+      "confidence": 0.5937646925449371,
+      "predicted_class": "Success",
+      "action": "Canary",
+      "guidance": "Start with 5% of traffic. Compare errors and latency with the stable version before expanding.",
+      "main_feature": "restarts",
+      "reason": "Pod restart count (2) raises the estimate relative to the model baseline.",
+      "base": -0.6200271248817444,
+      "shap": {
+        "churn": 0.38444021344184875,
+        "files": 0.08020193129777908,
+        "experience": -0.02711610309779644,
+        "fail_rate": -0.20141147077083588,
+        "changes": -0.23929420113563538,
+        "restarts": 0.6222007274627686,
+        "cpu": 0.07378275692462921,
+        "memory": -0.21297577023506165,
+        "cpu_trend": -0.13667485117912292,
+        "memory_trend": -0.10267670452594757
+      }
+    },
+    {
+      "name": "payments",
+      "risk": 0.1541498899459839,
+      "confidence": 0.8458501100540161,
+      "predicted_class": "Success",
+      "action": "Proceed",
+      "guidance": "Proceed with readiness checks and retain the stable image.",
+      "main_feature": "changes",
+      "reason": "Infrastructure change count (1) lowers the estimate relative to the model baseline.",
+      "base": -0.6200271248817444,
+      "shap": {
+        "churn": 0.06052844226360321,
+        "files": 0.07793011516332626,
+        "experience": -0.05798906832933426,
+        "fail_rate": -0.23931953310966492,
+        "changes": -0.26629140973091125,
+        "restarts": -0.1640326976776123,
+        "cpu": -0.11423882842063904,
+        "memory": -0.19263119995594025,
+        "cpu_trend": -0.11315292865037918,
+        "memory_trend": -0.07319260388612747
+      }
+    },
+    {
+      "name": "catalog",
+      "risk": 0.11859052628278732,
+      "confidence": 0.8814094737172127,
+      "predicted_class": "Success",
+      "action": "Proceed",
+      "guidance": "Proceed with readiness checks and retain the stable image.",
+      "main_feature": "changes",
+      "reason": "Infrastructure change count (0) lowers the estimate relative to the model baseline.",
+      "base": -0.6200271248817444,
+      "shap": {
+        "churn": -0.05962963029742241,
+        "files": 0.1394619643688202,
+        "experience": -0.11085616797208786,
+        "fail_rate": -0.34914061427116394,
+        "changes": -0.4183277487754822,
+        "restarts": -0.16864067316055298,
+        "cpu": -0.11126996576786041,
+        "memory": -0.1274561882019043,
+        "cpu_trend": -0.10622496902942657,
+        "memory_trend": -0.07373488694429398
+      }
+    }
+  ]
+}

@@ -1,22 +1,27 @@
 # ReleaseLens
 
-**Explainable Multi-Source Deployment Risk Prediction for Microservices**  
-A Pre-Deployment AI Approach to DevOps Failure Prevention
+**Explainable Multi-Source Deployment Risk Prediction for Microservices: A Pre-Deployment AI Approach to DevOps Failure Prevention**
 
-ReleaseLens ranks candidate services by predicted failure probability, explains the scores with TreeSHAP and recommends a release strategy. It makes no cluster changes. This research prototype uses public Flask Git metadata with simulated operations and injected HTTP faults. Its probabilities have not been calibrated on production deployments.
+## Abstract
 
-## Start the demonstration
+ReleaseLens estimates which candidate service is most likely to fail its first readiness check. A shared model combines Git and developer history, Jenkins builds, Terraform changes, Kubernetes signals and Prometheus measurements. The React interface displays a ranked list, class confidence, signed TreeSHAP effects and operator guidance. A local experiment paired public Git statistics with simulated operational inputs and real HTTP probes. On 480 held-out candidates, fused XGBoost reached 0.809 ROC-AUC compared with 0.563 for commit-only XGBoost. The system prioritized a failing service in 98 of 127 affected releases. Its recommendations remain advisory.
 
-Run from the repository root with Docker on Linux x86-64 or Docker Desktop using linux/amd64.
+![ReleaseLens risk overview](dashboard.png)
+
+## Quick start with Docker
+
+Run from the folder containing Dockerfile. The first build needs internet access. Use Docker Desktop in Linux container mode or Docker Engine with BuildKit. The packaged CPU library targets Linux x86-64.
 
 ```sh
-docker build --platform linux/amd64 -t releaselens .
-docker run --rm -p 127.0.0.1:8000:8000 releaselens
+docker build --platform linux/amd64 -t releaselens:2 .
+docker run --rm --platform linux/amd64 -p 127.0.0.1:8000:8000 releaselens:2
 ```
 
-Open http://127.0.0.1:8000 and http://127.0.0.1:8000/docs for the API. The image contains the trained model and dashboard. It serves locally without a database or external credentials. Keep the unauthenticated API on a trusted network.
+Visit [the dashboard](http://127.0.0.1:8000) and [API docs](http://127.0.0.1:8000/docs). The image includes the trained model, metrics and UI. It needs no live services. Stop with Ctrl+C. Keep the unauthenticated server local.
 
-### Run directly on Ubuntu with Python 3.12, libgomp1 and Node 22
+## Direct run and training
+
+Use Python 3.12 on Linux x86-64 with libgomp1 and Git. Use Node 22 with npm to build the frontend from source. The submission ZIP also includes the built ui/dist folder so you can skip the npm command when using that copy.
 
 ```sh
 python3 -m venv .venv
@@ -27,55 +32,57 @@ python -m unittest -v
 python -m uvicorn app:app --port 8000
 ```
 
-### Five-minute viva demonstration
+The included data, model and dashboard support an offline demo once dependencies are installed. If the root URL shows 404, build the UI before restarting Uvicorn. If port 8000 is occupied, change the first Docker port or the Uvicorn port.
 
-1. Select checkout. Its 50% build failure rate is the strongest contributor by absolute SHAP magnitude. Red bars increase the log odds and green bars reduce them.
-2. Select inventory and edit infrastructure changes from 2 to 3. The score moves from about 51% to 82%. Explain that this is a model response to an edited input, not evidence that adding one resource causes an incident.
-3. Reset the demo. Review catalog, where zero restarts lower risk. Open Evaluation and compare the fused model with the six separate signals.
-4. Submit the same data from a terminal. The first item in results is the priority for review.
+## Demonstrate a prediction
+
+Open **Load JSON**, select [release-642.json](examples/release-642.json), and read the highest-ranked service before running the reveal. Alternatively send the same file via HTTP.
 
 ```sh
-curl --fail-with-body -H 'Content-Type: application/json' --data-binary @demo.json http://127.0.0.1:8000/api/predict
+curl --fail-with-body -H "Content-Type: application/json" --data-binary @examples/release-642.json http://127.0.0.1:8000/api/predict
+python replay.py 642 --reveal
 ```
 
-Use Load JSON to review a snapshot in the dashboard. See [collector setup](collectors/README.md) for private snapshots, required access and the eight feature definitions. The API accepts 1–100 uniquely named services. Fractions use 0–1 in JSON and percentages in the editor. Invalid inputs return HTTP 422. GET /api/demo supplies example inputs and GET /api/metrics returns measured comparisons and confusion counts.
+Catalog receives 81.2% failure risk. Its CPU rose 33.7 percentage points to 87.1%. The lab subsequently recorded a capacity failure. Release 645 illustrates a missed contract fault. The dashboard supports edits, local JSON export and a full evaluation view.
 
-## Release policy
-
-| Risk | Advice | Operator steps |
+| Failure risk | Action | Operator response |
 |---|---|---|
-| Below 30% | Proceed | Run normal health checks and retain the stable image digest. |
-| 30% to below 70% | Canary | Send 5% traffic to the candidate. Compare readiness, errors and latency against the stable version before increasing traffic. |
-| 70% or above | Rollback | Block an unreleased candidate. If already exposed and unhealthy, return traffic to the previous healthy revision, verify readiness and check migration compatibility before any data changes. |
+| Below 30% | Proceed | Check readiness and keep the stable image available. |
+| 30% to below 70% | Canary | Start with 5% traffic, then compare latency and errors before expanding. |
+| 70% or higher | Rollback | Hold unreleased candidates. If already exposed and unhealthy, check migration compatibility, restore the stable revision and verify recovery. |
 
-Class confidence is max(p, 1 − p). It describes the more likely binary class and does not quantify uncertainty in the estimated probability. Policy cutoffs are illustrative and separate from the 50% evaluation threshold.
+The API never executes these actions. Confidence is the estimated probability of the predicted binary class. SHAP effects have log-odds units. The 50% evaluation cutoff is independent of the action bands.
 
-## Reproduce the study
+## Reproduce the experiment
 
-Follow [LAB.md](LAB.md) to recreate data.csv or use the bundled version. In the activated environment run the following, then restart the API to load new artifacts.
+Run after stopping the API. The default seed replays 2,400 service checks from the bundled anonymized Git statistics. The commands replace generated data and model files. The lab opens three temporary loopback ports.
 
 ```sh
+python lab.py
 python train.py
 python analysis.py
 python -m unittest -v
 ```
 
-Training overwrites model.json and metrics.json. Releases 1–640 train the models. Releases 641–800 remain together for testing. Neither service name, release ID nor outcome is a feature. The neural network stops using an internal training subset. XGBoost supplies native TreeSHAP contributions in log odds. The sigmoid of the base plus all eight contributions reconstructs the score.
-
 | Model | Precision | Recall | F1 | ROC-AUC |
 |---|---:|---:|---:|---:|
-| Fused XGBoost | .838 | .661 | .739 | .893 |
-| Random forest | .833 | .636 | .722 | .881 |
-| Logistic regression | .744 | .527 | .617 | .835 |
-| Neural network | .714 | .212 | .327 | .767 |
-| Kubernetes only | .596 | .600 | .598 | .710 |
-| Git only | .538 | .170 | .258 | .515 |
+| XGBoost | .733 | .462 | .567 | .809 |
+| Random Forest | .721 | .505 | .594 | .793 |
+| Logistic Regression | .667 | .424 | .518 | .725 |
+| Neural Network | .690 | .484 | .569 | .760 |
+| Prometheus only | .704 | .272 | .392 | .656 |
+| Git only | .550 | .120 | .196 | .563 |
 
-Full results are in [metrics.json](metrics.json). Among 110 test releases with failures, the highest-ranked service failed in 100. A uniform choice would yield 55 hits in expectation. Of 266 Proceed recommendations, 23 failed. This experiment measures recovery of the fault scheduler's multi-source pattern. Before operational use, collect independent outcomes, validate on later local releases, check calibration and set thresholds from the costs of missed failures and unnecessary holds.
+## Project guide
 
-## References
+1. [Architecture, module map and implementation sequence](docs/01-architecture.md)
+2. [Dataset, label, preprocessing and experiment design](LAB.md) and [live source configuration](collectors/README.md)
+3. [API and training pipeline](docs/03-backend.md)
+4. [Dashboard workflow and result format](docs/04-demo.md)
+5. [All ten comparisons and ranking results](docs/05-evaluation.md)
+6. [Abstract, conclusion and future work](docs/06-findings.md)
+7. [Submission checklist and viva questions](docs/07-submission.md)
 
-- [Flask source history](https://github.com/pallets/flask/tree/2c1b30d0503cfb064f1cb252e6614a06915a362a)
-- [Chen and Guestrin, XGBoost, KDD 2016](https://doi.org/10.1145/2939672.2939785)
-- [Lundberg et al., From local explanations to global understanding with explainable AI for trees, 2020](https://doi.org/10.1038/s42256-019-0138-9)
-- [Scikit-learn model evaluation](https://scikit-learn.org/stable/modules/model_evaluation.html)
+## Conclusion and future scope
+
+In the controlled experiment, the combined model separated failed from healthy candidates better than any individual source by ROC-AUC. Random Forest had higher F1. XGBoost missed 99 failures at the binary cutoff and 42 failures fell into Proceed. Retain readiness checks and contract tests. Validate on independent snapshots and observed outcomes from multiple real deployments, measure calibration and choose thresholds based on operational costs before any use as a release gate.

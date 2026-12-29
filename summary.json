@@ -1,0 +1,25 @@
+{
+  "training_rows": 1920,
+  "test_rows": 480,
+  "first_test_release": 641,
+  "last_test_release": 800,
+  "test_failures": 184,
+  "test_releases": 160,
+  "affected": 127,
+  "top_hits": 98,
+  "random_expected": 61.33333333333333,
+  "policy": {
+    "Canary": {
+      "candidates": 187,
+      "failures": 96
+    },
+    "Proceed": {
+      "candidates": 239,
+      "failures": 42
+    },
+    "Rollback": {
+      "candidates": 54,
+      "failures": 46
+    }
+  }
+}

@@ -3,3 +3,9 @@ ui/node_modules
 ui/dist
 .venv
 .env*
+__pycache__
+**/__pycache__
+.ruff_cache
+private
+*.tfplan
+snapshot.json

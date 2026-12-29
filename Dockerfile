@@ -10,9 +10,8 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
 RUN --mount=type=secret,id=ca if [ -f /run/secrets/ca ]; then export PIP_CERT=/run/secrets/ca; fi; pip install --no-cache-dir -r requirements.txt
-COPY app.py model.json metrics.json demo.json ./
-COPY --from=web /web/dist ./ui/dist
-RUN chmod -R a+rX /app
+COPY --chown=10001:10001 app.py schema.py model.json metrics.json summary.json demo.json ./
+COPY --from=web --chown=10001:10001 /web/dist ./ui/dist
 USER 10001
 EXPOSE 8000
 CMD ["uvicorn","app:app","--host","0.0.0.0","--port","8000"]

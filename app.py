@@ -1,53 +1,55 @@
-"""Read-only inference service. No credentials or cluster access required."""
+"""Local, read-only prediction service. No cluster credentials required."""
+
 import json
 from pathlib import Path
-from typing import Annotated
+
 import numpy as np
 import xgboost as xgb
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel
+
+from schema import FEATURES, GUIDANCE, Release, action
 
 ROOT = Path(__file__).parent
 model = xgb.Booster(params={"nthread": 2})
 model.load_model(ROOT / "model.json")
-app = FastAPI(title="Deployment risk API", version="1.0")
-Count = Annotated[int, Field(ge=0, le=10**9)]
-Fraction = Annotated[float, Field(ge=0, le=1)]
-LABELS = dict(churn="Lines changed", files="Files changed", experience="Prior author commits",
-              fail_rate="Build failure rate", changes="Infrastructure changes",
-              restarts="Pod restarts", cpu="CPU utilization", memory="Memory utilization")
+if model.feature_names != FEATURES:
+    raise RuntimeError("Feature order has changed. Retrain with python train.py")
+app = FastAPI(title="ReleaseLens • Deployment risk", version="2.0")
+LABELS = {
+    "churn": "Code churn",
+    "files": "Changed file count",
+    "experience": "Prior commit count",
+    "fail_rate": "Build failure rate",
+    "changes": "Infrastructure change count",
+    "restarts": "Pod restart count",
+    "cpu": "CPU utilization",
+    "memory": "Memory utilization",
+    "cpu_trend": "CPU change over 15 minutes",
+    "memory_trend": "Memory change over 15 minutes",
+}
 
 
-class Service(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-    name: str = Field(pattern=r"^[A-Za-z0-9_.-]{1,64}$")
-    churn: Count
-    files: Count
-    experience: Count
-    fail_rate: Fraction
-    changes: Count
-    restarts: Count
-    cpu: Fraction
-    memory: Fraction
+class Prediction(BaseModel):
+    name: str
+    risk: float
+    confidence: float
+    predicted_class: str
+    action: str
+    guidance: str
+    main_feature: str
+    reason: str
+    base: float
+    shap: dict[str, float]
 
 
-class Release(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    services: list[Service] = Field(min_length=1, max_length=100)
-
-    @model_validator(mode="after")
-    def unique_services(self):
-        if len({s.name for s in self.services}) != len(self.services):
-            raise ValueError("Duplicate service name")
-        return self
+class Ranking(BaseModel):
+    highest_risk_service: str
+    results: list[Prediction]
 
 
-def action(risk):
-    return "Rollback" if risk >= .7 else "Canary" if risk >= .3 else "Proceed"
-
-
-@app.get("/api/demo")
+@app.get("/api/demo", response_model=Release)
 def demo():
     return json.loads((ROOT / "demo.json").read_text())
 
@@ -57,24 +59,56 @@ def metrics():
     return json.loads((ROOT / "metrics.json").read_text())
 
 
-@app.post("/api/predict")
+@app.get("/api/summary")
+def summary():
+    return json.loads((ROOT / "summary.json").read_text())
+
+
+@app.get("/api/health")
+def health():
+    return {"status": "ready", "model": "XGBoost", "features": FEATURES}
+
+
+def explain(service, key, effect):
+    value = getattr(service, key)
+    if key.endswith("_trend"):
+        display = f"{value * 100:+.1f} percentage points"
+    elif key in ("fail_rate", "cpu", "memory"):
+        display = f"{value:.1%}"
+    else:
+        display = str(value)
+    direction = "raises" if effect > 0 else "lowers"
+    return f"{LABELS[key]} ({display}) {direction} the estimate relative to the model baseline."
+
+
+@app.post("/api/predict", response_model=Ranking)
 def predict(release: Release):
-    fields = model.feature_names
-    values = [[getattr(s, f) for f in fields] for s in release.services]
-    matrix = xgb.DMatrix(np.asarray(values), feature_names=fields, nthread=1)
+    """Rank one release by service risk. Only include data available before deployment."""
+    values = [[getattr(s, f) for f in FEATURES] for s in release.services]
+    matrix = xgb.DMatrix(np.asarray(values), feature_names=FEATURES, nthread=1)
     effects = model.predict(matrix, pred_contribs=True)
     results = []
     for service, score, row in zip(release.services, model.predict(matrix), effects):
         risk = float(score)
-        shap = dict(zip(fields, map(float, row[:-1])))
+        shap = dict(zip(FEATURES, map(float, row[:-1])))
         top = max(shap, key=lambda key: abs(shap[key]))
-        direction = "raises" if shap[top] > 0 else "lowers"
-        value = getattr(service, top)
-        display = f"{value:.1%}" if top in ("fail_rate", "cpu", "memory") else str(value)
-        reason = f"The value for {LABELS[top].lower()} ({display}) {direction} predicted risk relative to the model baseline."
-        results.append(dict(name=service.name, risk=risk, confidence=max(risk, 1-risk),
-                            action=action(risk), reason=reason, base=float(row[-1]), shap=shap))
-    return {"results": sorted(results, key=lambda r: -r["risk"])}
+        advice = action(risk)
+        results.append(
+            {
+                "name": service.name,
+                "risk": risk,
+                "confidence": max(risk, 1 - risk),
+                "predicted_class": "Failure" if risk >= 0.5 else "Success",
+                "action": advice,
+                "guidance": GUIDANCE[advice],
+                "main_feature": top,
+                "reason": explain(service, top, shap[top]),
+                "base": float(row[-1]),
+                "shap": shap,
+            }
+        )
+    results.sort(key=lambda r: (-r["risk"], r["name"]))
+    return {"highest_risk_service": results[0]["name"], "results": results}
 
 
 if (ROOT / "ui/dist").is_dir():

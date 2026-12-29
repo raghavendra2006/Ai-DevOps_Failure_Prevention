@@ -1,0 +1,74 @@
+{
+    "highest_risk_service": "checkout",
+    "results": [
+        {
+            "name": "checkout",
+            "risk": 0.5080216526985168,
+            "confidence": 0.5080216526985168,
+            "predicted_class": "Failure",
+            "action": "Canary",
+            "guidance": "Start with 5% of traffic. Compare errors and latency with the stable version before expanding.",
+            "main_feature": "restarts",
+            "reason": "Pod restart count (2) raises the estimate relative to the model baseline.",
+            "base": -0.6200271248817444,
+            "shap": {
+                "churn": -0.05377359688282013,
+                "files": 0.11847316473722458,
+                "experience": 0.14367450773715973,
+                "fail_rate": -0.18494869768619537,
+                "changes": -0.2770029902458191,
+                "restarts": 0.9007041454315186,
+                "cpu": -0.09757869690656662,
+                "memory": -0.15026822686195374,
+                "cpu_trend": 0.2812866270542145,
+                "memory_trend": -0.028449876233935356
+            }
+        },
+        {
+            "name": "catalog",
+            "risk": 0.46343758702278137,
+            "confidence": 0.5365624129772186,
+            "predicted_class": "Success",
+            "action": "Canary",
+            "guidance": "Start with 5% of traffic. Compare errors and latency with the stable version before expanding.",
+            "main_feature": "changes",
+            "reason": "Infrastructure change count (5) raises the estimate relative to the model baseline.",
+            "base": -0.6200271248817444,
+            "shap": {
+                "churn": -0.11217495054006577,
+                "files": -0.035534027963876724,
+                "experience": -0.2423085719347,
+                "fail_rate": -0.1550625115633011,
+                "changes": 1.0260082483291626,
+                "restarts": 0.17449702322483063,
+                "cpu": -0.09768738597631454,
+                "memory": -0.19808797538280487,
+                "cpu_trend": -0.012661951594054699,
+                "memory_trend": 0.12652844190597534
+            }
+        },
+        {
+            "name": "payments",
+            "risk": 0.1814725697040558,
+            "confidence": 0.8185274302959442,
+            "predicted_class": "Success",
+            "action": "Proceed",
+            "guidance": "Proceed with readiness checks and retain the stable image.",
+            "main_feature": "churn",
+            "reason": "Code churn (116) raises the estimate relative to the model baseline.",
+            "base": -0.6200271248817444,
+            "shap": {
+                "churn": 0.5117736458778381,
+                "files": 0.00047886528773233294,
+                "experience": 0.05135513097047806,
+                "fail_rate": -0.365185022354126,
+                "changes": -0.4314996898174286,
+                "restarts": -0.13833145797252655,
+                "cpu": -0.22353799641132355,
+                "memory": -0.1642896831035614,
+                "cpu_trend": -0.1236790269613266,
+                "memory_trend": -0.0034600025974214077
+            }
+        }
+    ]
+}
