@@ -53,10 +53,10 @@ async function request(path, body) {
     "/api/" + path,
     body
       ? {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        }
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }
       : {},
   );
   if (!res.ok) {
@@ -64,8 +64,8 @@ async function request(path, body) {
     throw Error(
       Array.isArray(data.detail)
         ? data.detail
-            .map((e) => e.loc.slice(1).join(" ") + " " + e.msg)
-            .join(", ")
+          .map((e) => e.loc.slice(1).join(" ") + " " + e.msg)
+          .join(", ")
         : data.detail || "Request failed (" + res.status + ")",
     );
   }
@@ -122,6 +122,7 @@ function Explanation({ item }) {
             <strong>{pct(item.confidence)}</strong>
           </div>
         </div>
+        <p className="note">Confidence is the more likely class score, not a validated uncertainty interval.</p>
         <p className="reason">
           <ShieldCheck />
           <span>{item.reason}</span>
@@ -392,10 +393,10 @@ function App() {
     try {
       const body = update
         ? {
-            services: services.map((s) =>
-              s.name === update.name ? update : s,
-            ),
-          }
+          services: services.map((s) =>
+            s.name === update.name ? update : s,
+          ),
+        }
         : payload || (await request("demo"));
       const { results } = await request("predict", body);
       if (!update) setSnapshot(!!payload);
@@ -502,6 +503,7 @@ function App() {
                       <h2>Service ranking</h2>
                       <small>Highest risk first</small>
                     </header>
+                    <p className="note">Research estimates only. Proceed does not guarantee readiness; keep independent health checks.</p>
                     {results.map((r) => (
                       <button
                         className="row"
