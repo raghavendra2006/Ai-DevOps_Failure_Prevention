@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+﻿import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Upload,
@@ -20,7 +20,9 @@ import {
   MemoryStick,
   X,
   ArrowRight,
-  ShieldCheck,
+  Info,
+  ScanLine,
+  ListOrdered,
   TrendingUp,
   Download,
 } from "lucide-react";
@@ -72,15 +74,42 @@ async function request(path, body) {
   return res.json();
 }
 
+function Contours() {
+  return (
+    <svg className="contours" viewBox="0 0 900 200" preserveAspectRatio="none" aria-hidden="true">
+      {Array.from({ length: 42 }, (_, i) => (
+        <path key={i} d={`M0 ${80+i*3} C180 ${240-i*4} 240 ${-120+i*7} 450 ${90+i*2}
+          S680 ${220-i*7} 900 ${25+i*4}`} />
+      ))}
+    </svg>
+  );
+}
+
+function Dial({ item }) {
+  return (
+    <div className={"dial " + tone(item.action)}>
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="56" pathLength="100" strokeDasharray=".36 1.64" />
+        <circle cx="60" cy="60" r="48" pathLength="100" />
+        <circle cx="60" cy="60" r="48" pathLength="100"
+          strokeDasharray="100" strokeDashoffset={100 * (1 - item.risk)} />
+      </svg>
+      <strong>{pct(item.risk)}</strong>
+      <small>Failure risk</small>
+    </div>
+  );
+}
+
 function Signals({ service, edit }) {
   return (
     <section>
       <header>
-        <h2>Input signals</h2>
+        <h2><Activity /> Input signals</h2>
         <button className="link" onClick={edit}>
           Edit values <ArrowRight />
         </button>
       </header>
+      <div className="signal-name name">{service.name}</div>
       <div className="signals">
         {Object.entries(fields).map(([k, [label, Icon]]) => (
           <div key={k}>
@@ -106,15 +135,12 @@ function Explanation({ item }) {
   return (
     <section>
       <header>
-        <h2 className="name">{item.name}</h2>
+        <h2 className="name"><Box />{item.name}</h2>
         <span className={"pill " + tone(item.action)}>{item.action}</span>
       </header>
       <div className="details">
         <div className="split">
-          <div>
-            <small>Failure probability</small>
-            <strong className={tone(item.action)}>{pct(item.risk)}</strong>
-          </div>
+          <Dial item={item} />
           <div>
             <small title="Probability of the more likely binary class">
               {item.predicted_class} confidence
@@ -124,16 +150,16 @@ function Explanation({ item }) {
         </div>
         <p className="note">Confidence is the more likely class score, not a validated uncertainty interval.</p>
         <p className="reason">
-          <ShieldCheck />
+          <ScanLine />
           <span>{item.reason}</span>
         </p>
-        <p className="guidance">
+        <p className={"guidance " + tone(item.action)}>
           <strong>
             {item.action === "Canary" ? "Canary release" : item.action}
           </strong>{" "}
           {item.guidance}
         </p>
-        <h3>What influenced this prediction?</h3>
+        <h3>Risk drivers <small>SHAP</small></h3>
         <div className="legend">
           <span>Reduces risk</span>
           <span>Increases risk</span>
@@ -181,13 +207,14 @@ function Editor({ service, save, close, busy, error }) {
   return (
     <dialog
       ref={ref}
+      aria-labelledby="editor-title"
       onCancel={(e) => {
         e.preventDefault();
         if (!busy) close();
       }}
     >
       <header>
-        <h2 className="name">Edit · {service.name}</h2>
+        <h2 id="editor-title" className="name"><SlidersHorizontal /> Edit · {service.name}</h2>
         <button
           aria-label="Close"
           className="link"
@@ -246,19 +273,30 @@ function Evaluation() {
   return (
     <section>
       <header>
-        <h2>Model comparison</h2>
+        <h2><ChartNoAxesCombined /> Model comparison</h2>
         <small>Controlled fault injection</small>
       </header>
+      {!summary && !error && <p role="status">Loading evaluation…</p>}
       {summary && (
+        <>
+        <div className="metrics">
+          {[
+            ["Training checks", summary.training_rows],
+            ["Test checks", summary.test_rows],
+            ["Test releases", summary.test_releases],
+            ["Test failures", summary.test_failures],
+          ].map(([label, count]) => (
+            <div key={label}><small>{label}</small><strong>{count}</strong></div>
+          ))}
+        </div>
         <p className="intro">
-          Trained on {summary.training_rows} checks and tested on{" "}
-          {summary.test_rows} later checks across {summary.test_releases}{" "}
-          releases. XGBoost ranked a failing service first in{" "}
+          On later synthetic releases, XGBoost ranked a failing service first in{" "}
           <b>
             {summary.top_hits} of {summary.affected}
           </b>{" "}
-          affected releases.
+          affected releases. Real-world performance remains unknown.
         </p>
+        </>
       )}
       {error && <p role="alert">{error}</p>}
       <div style={{ overflowX: "auto" }}>
@@ -308,7 +346,7 @@ function Evaluation() {
       {summary && (
         <>
           <header>
-            <h2>Release policy</h2>
+            <h2><Layers /> Release policy</h2>
             <small>XGBoost</small>
           </header>
           <div style={{ overflowX: "auto" }}>
@@ -444,10 +482,11 @@ function App() {
       </nav>
       <main className="container">
         <div className="title">
+          <Contours />
           <div>
             <small>
               {evaluation
-                ? "Model validation"
+                ? "Synthetic benchmark"
                 : modified
                   ? "What-if scenario"
                   : snapshot
@@ -494,16 +533,16 @@ function App() {
         ) : (
           <>
             {error && !editing && <p role="alert">{error}</p>}
-            {busy && !service && <p>Analyzing demo release…</p>}
+            {busy && !service && <p role="status">Analyzing demo release…</p>}
             {service && (
               <div className="layout">
                 <div className="left">
-                  <section>
+                  <section className="ranking">
                     <header>
-                      <h2>Service ranking</h2>
+                      <h2><ListOrdered /> Service ranking <em>{results.length}</em></h2>
                       <small>Highest risk first</small>
                     </header>
-                    <p className="note">Research estimates only. Proceed does not guarantee readiness; keep independent health checks.</p>
+                    <div className="queue">
                     {results.map((r) => (
                       <button
                         className="row"
@@ -523,6 +562,8 @@ function App() {
                         <ChevronRight />
                       </button>
                     ))}
+                    </div>
+                    <p className="note caution"><Info /><span>Research estimates only. Proceed does not guarantee readiness. Keep independent health checks.</span></p>
                   </section>
                   <Signals service={service} edit={() => edit(true)} />
                 </div>
@@ -541,12 +582,10 @@ function App() {
                 )}
               </div>
             )}
-            <footer>
-              Research demo trained on injected faults. Recommendations never
-              change a deployment.
-            </footer>
+
           </>
         )}
+        <footer>Research demo trained on injected faults. Recommendations never change a deployment.</footer>
       </main>
     </>
   );
