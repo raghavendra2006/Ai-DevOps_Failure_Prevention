@@ -1,0 +1,43 @@
+{
+  "services": [
+    {
+      "name": "checkout",
+      "churn": 26,
+      "files": 13,
+      "experience": 0,
+      "fail_rate": 0.1,
+      "changes": 1,
+      "restarts": 2,
+      "cpu": 0.523,
+      "memory": 0.626,
+      "cpu_trend": -0.18,
+      "memory_trend": 0.117
+    },
+    {
+      "name": "catalog",
+      "churn": 4,
+      "files": 1,
+      "experience": 482,
+      "fail_rate": 0.1,
+      "changes": 5,
+      "restarts": 1,
+      "cpu": 0.614,
+      "memory": 0.404,
+      "cpu_trend": 0.159,
+      "memory_trend": -0.177
+    },
+    {
+      "name": "payments",
+      "churn": 116,
+      "files": 5,
+      "experience": 0,
+      "fail_rate": 0.05,
+      "changes": 0,
+      "restarts": 0,
+      "cpu": 0.569,
+      "memory": 0.539,
+      "cpu_trend": -0.005,
+      "memory_trend": -0.103
+    }
+  ]
+}
